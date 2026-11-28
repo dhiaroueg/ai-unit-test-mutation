@@ -1,0 +1,5 @@
+module,llm,tests_before,tests_after,line_cov_before,line_cov_after,branch_cov_before,branch_cov_after,mutation_score_before,mutation_score_after,mutants_total,survivors_before,survivors_after,first_run_fail_rate,repair_attempts,pruned_tests,llm_calls,input_tokens,output_tokens,llm_seconds
+bank_account,mock:heuristic-v1,18,420,0.8182,0.9773,0.5556,0.9444,0.5625,0.8125,64,28,12,0.1667,2,0,6,37749,43420,0.15
+shopping_cart,mock:heuristic-v1,25,631,0.7656,0.9844,0.5385,0.9615,0.5,0.8421,76,38,12,0.04,2,0,6,45445,56895,0.19
+string_utils,mock:heuristic-v1,15,283,0.8571,0.9762,0.7273,0.9545,0.6118,0.8824,85,33,10,0.0667,3,0,7,28945,22077,0.04
+validators,mock:heuristic-v1,12,41,0.7451,0.9608,0.5938,0.9375,0.5045,0.8468,111,55,17,0.0833,2,0,6,17185,6914,0.04

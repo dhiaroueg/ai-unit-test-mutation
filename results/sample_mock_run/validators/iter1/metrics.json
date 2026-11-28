@@ -1,0 +1,231 @@
+{
+  "iteration": 1,
+  "accepted": true,
+  "note": "",
+  "n_collected": 41,
+  "n_test_functions": 5,
+  "first_run_collected": 41,
+  "first_run_failed": 4,
+  "repair_attempts": 1,
+  "syntax_errors": 0,
+  "pruned_tests": [],
+  "line_cov": 0.9607843137254902,
+  "branch_cov": 0.9375,
+  "statements": 51,
+  "missing_lines": [
+    17,
+    22
+  ],
+  "mutation": {
+    "engine": "builtin",
+    "total": 111,
+    "killed": 94,
+    "survived": 17,
+    "timeout": 0,
+    "error": 0,
+    "score": 0.8468,
+    "duration_s": 12.49
+  },
+  "survivors": [
+    {
+      "id": "validators:16:ROR:3",
+      "operator": "ROR",
+      "line": 16,
+      "end_line": 16,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": ">",
+      "replacement": ">=",
+      "diff": "-    if len(address) > 254:\n+    if len(address) >= 254:"
+    },
+    {
+      "id": "validators:16:CRP:4",
+      "operator": "CRP",
+      "line": 16,
+      "end_line": 16,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "254",
+      "replacement": "255",
+      "diff": "-    if len(address) > 254:\n+    if len(address) > 255:"
+    },
+    {
+      "id": "validators:17:CRP:5",
+      "operator": "CRP",
+      "line": 17,
+      "end_line": 17,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "False",
+      "replacement": "True",
+      "diff": "-        return False\n+        return True"
+    },
+    {
+      "id": "validators:17:RVR:6",
+      "operator": "RVR",
+      "line": 17,
+      "end_line": 17,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "False",
+      "replacement": "None",
+      "diff": "-        return False\n+        return None"
+    },
+    {
+      "id": "validators:20:CRP:12",
+      "operator": "CRP",
+      "line": 20,
+      "end_line": 20,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "\"@\"",
+      "replacement": "(\"XX\" + \"@\" + \"XX\")",
+      "diff": "-    local = address.split(\"@\", 1)[0]\n+    local = address.split((\"XX\" + \"@\" + \"XX\"), 1)[0]"
+    },
+    {
+      "id": "validators:20:CRP:13",
+      "operator": "CRP",
+      "line": 20,
+      "end_line": 20,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "1",
+      "replacement": "2",
+      "diff": "-    local = address.split(\"@\", 1)[0]\n+    local = address.split(\"@\", 2)[0]"
+    },
+    {
+      "id": "validators:20:CRP:14",
+      "operator": "CRP",
+      "line": 20,
+      "end_line": 20,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "0",
+      "replacement": "1",
+      "diff": "-    local = address.split(\"@\", 1)[0]\n+    local = address.split(\"@\", 1)[1]"
+    },
+    {
+      "id": "validators:21:ROR:16",
+      "operator": "ROR",
+      "line": 21,
+      "end_line": 21,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": ">",
+      "replacement": ">=",
+      "diff": "-    if len(local) > 64:\n+    if len(local) >= 64:"
+    },
+    {
+      "id": "validators:21:CRP:17",
+      "operator": "CRP",
+      "line": 21,
+      "end_line": 21,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "64",
+      "replacement": "65",
+      "diff": "-    if len(local) > 64:\n+    if len(local) > 65:"
+    },
+    {
+      "id": "validators:22:CRP:18",
+      "operator": "CRP",
+      "line": 22,
+      "end_line": 22,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "False",
+      "replacement": "True",
+      "diff": "-        return False\n+        return True"
+    },
+    {
+      "id": "validators:22:RVR:19",
+      "operator": "RVR",
+      "line": 22,
+      "end_line": 22,
+      "function": "is_valid_email",
+      "status": "survived",
+      "original": "False",
+      "replacement": "None",
+      "diff": "-        return False\n+        return None"
+    },
+    {
+      "id": "validators:35:ROR:25",
+      "operator": "ROR",
+      "line": 35,
+      "end_line": 35,
+      "function": "password_strength",
+      "status": "survived",
+      "original": ">=",
+      "replacement": ">",
+      "diff": "-    if len(password) >= 8:\n+    if len(password) > 8:"
+    },
+    {
+      "id": "validators:35:CRP:26",
+      "operator": "CRP",
+      "line": 35,
+      "end_line": 35,
+      "function": "password_strength",
+      "status": "survived",
+      "original": "8",
+      "replacement": "9",
+      "diff": "-    if len(password) >= 8:\n+    if len(password) >= 9:"
+    },
+    {
+      "id": "validators:37:ROR:31",
+      "operator": "ROR",
+      "line": 37,
+      "end_line": 37,
+      "function": "password_strength",
+      "status": "survived",
+      "original": ">=",
+      "replacement": ">",
+      "diff": "-    if len(password) >= 12:\n+    if len(password) > 12:"
+    },
+    {
+      "id": "validators:37:CRP:32",
+      "operator": "CRP",
+      "line": 37,
+      "end_line": 37,
+      "function": "password_strength",
+      "status": "survived",
+      "original": "12",
+      "replacement": "13",
+      "diff": "-    if len(password) >= 12:\n+    if len(password) >= 13:"
+    },
+    {
+      "id": "validators:68:ROR:82",
+      "operator": "ROR",
+      "line": 68,
+      "end_line": 68,
+      "function": "luhn_check",
+      "status": "survived",
+      "original": ">",
+      "replacement": ">=",
+      "diff": "-            if value > 9:\n+            if value >= 9:"
+    },
+    {
+      "id": "validators:70:AOR:88",
+      "operator": "AOR",
+      "line": 70,
+      "end_line": 70,
+      "function": "luhn_check",
+      "status": "survived",
+      "original": "+=",
+      "replacement": "-=",
+      "diff": "-        total += value\n+        total -= value"
+    }
+  ],
+  "llm": {
+    "calls": 2,
+    "input_tokens": 6400,
+    "output_tokens": 2720,
+    "seconds": 0.01
+  },
+  "seconds": {
+    "llm_improve": 0.01,
+    "coverage": 0.37,
+    "mutation": 12.49
+  },
+  "test_file": "validators/iter1/test_validators.py",
+  "first_run_fail_rate": 0.0976
+}

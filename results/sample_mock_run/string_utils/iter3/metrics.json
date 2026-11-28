@@ -1,0 +1,153 @@
+{
+  "iteration": 3,
+  "accepted": true,
+  "note": "",
+  "n_collected": 283,
+  "n_test_functions": 8,
+  "first_run_collected": 283,
+  "first_run_failed": 0,
+  "repair_attempts": 0,
+  "syntax_errors": 0,
+  "pruned_tests": [],
+  "line_cov": 0.9761904761904762,
+  "branch_cov": 0.9545454545454546,
+  "statements": 42,
+  "missing_lines": [
+    21
+  ],
+  "mutation": {
+    "engine": "builtin",
+    "total": 85,
+    "killed": 75,
+    "survived": 10,
+    "timeout": 0,
+    "error": 0,
+    "score": 0.8824,
+    "duration_s": 19.4
+  },
+  "survivors": [
+    {
+      "id": "string_utils:9:CRP:1",
+      "operator": "CRP",
+      "line": 9,
+      "end_line": 9,
+      "function": "slugify",
+      "status": "survived",
+      "original": "50",
+      "replacement": "51",
+      "diff": "-def slugify(text: str, max_length: int = 50) -> str:\n+def slugify(text: str, max_length: int = 51) -> str:"
+    },
+    {
+      "id": "string_utils:21:CRP:3",
+      "operator": "CRP",
+      "line": 21,
+      "end_line": 21,
+      "function": "slugify",
+      "status": "survived",
+      "original": "\"text must be a string\"",
+      "replacement": "(\"XX\" + \"text must be a string\" + \"XX\")",
+      "diff": "-        raise TypeError(\"text must be a string\")\n+        raise TypeError((\"XX\" + \"text must be a string\" + \"XX\"))"
+    },
+    {
+      "id": "string_utils:23:CRP:7",
+      "operator": "CRP",
+      "line": 23,
+      "end_line": 23,
+      "function": "slugify",
+      "status": "survived",
+      "original": "\"max_length must be >= 1\"",
+      "replacement": "(\"XX\" + \"max_length must be >= 1\" + \"XX\")",
+      "diff": "-        raise ValueError(\"max_length must be >= 1\")\n+        raise ValueError((\"XX\" + \"max_length must be >= 1\" + \"XX\"))"
+    },
+    {
+      "id": "string_utils:26:CRP:17",
+      "operator": "CRP",
+      "line": 26,
+      "end_line": 26,
+      "function": "slugify",
+      "status": "survived",
+      "original": "\"-\"",
+      "replacement": "(\"XX\" + \"-\" + \"XX\")",
+      "diff": "-    slug = re.sub(r\"[^a-z0-9]+\", \"-\", ascii_text.lower()).strip(\"-\")\n+    slug = re.sub(r\"[^a-z0-9]+\", \"-\", ascii_text.lower()).strip((\"XX\" + \"-\" + \"XX\"))"
+    },
+    {
+      "id": "string_utils:27:ROR:19",
+      "operator": "ROR",
+      "line": 27,
+      "end_line": 27,
+      "function": "slugify",
+      "status": "survived",
+      "original": ">",
+      "replacement": ">=",
+      "diff": "-    if len(slug) > max_length:\n+    if len(slug) >= max_length:"
+    },
+    {
+      "id": "string_utils:28:CRP:21",
+      "operator": "CRP",
+      "line": 28,
+      "end_line": 28,
+      "function": "slugify",
+      "status": "survived",
+      "original": "\"-\"",
+      "replacement": "(\"XX\" + \"-\" + \"XX\")",
+      "diff": "-        slug = slug[:max_length].rstrip(\"-\")\n+        slug = slug[:max_length].rstrip((\"XX\" + \"-\" + \"XX\"))"
+    },
+    {
+      "id": "string_utils:54:AOR:49",
+      "operator": "AOR",
+      "line": 54,
+      "end_line": 54,
+      "function": "caesar_cipher",
+      "status": "survived",
+      "original": "-",
+      "replacement": "+",
+      "diff": "-            result.append(chr((ord(char) - ord(\"A\") + shift) % 26 + ord(\"A\")))\n+            result.append(chr((ord(char) + ord(\"A\") + shift) % 26 + ord(\"A\")))"
+    },
+    {
+      "id": "string_utils:70:CRP:64",
+      "operator": "CRP",
+      "line": 70,
+      "end_line": 70,
+      "function": "word_frequencies",
+      "status": "survived",
+      "original": "\"top must be >= 0\"",
+      "replacement": "(\"XX\" + \"top must be >= 0\" + \"XX\")",
+      "diff": "-        raise ValueError(\"top must be >= 0\")\n+        raise ValueError((\"XX\" + \"top must be >= 0\" + \"XX\"))"
+    },
+    {
+      "id": "string_utils:80:CRP:76",
+      "operator": "CRP",
+      "line": 80,
+      "end_line": 80,
+      "function": "truncate",
+      "status": "survived",
+      "original": "\"...\"",
+      "replacement": "(\"XX\" + \"...\" + \"XX\")",
+      "diff": "-def truncate(text: str, width: int, suffix: str = \"...\") -> str:\n+def truncate(text: str, width: int, suffix: str = (\"XX\" + \"...\" + \"XX\")) -> str:"
+    },
+    {
+      "id": "string_utils:88:CRP:79",
+      "operator": "CRP",
+      "line": 88,
+      "end_line": 88,
+      "function": "truncate",
+      "status": "survived",
+      "original": "\"width is smaller than the suffix\"",
+      "replacement": "(\"XX\" + \"width is smaller than the suffix\" + \"XX\")",
+      "diff": "-        raise ValueError(\"width is smaller than the suffix\")\n+        raise ValueError((\"XX\" + \"width is smaller than the suffix\" + \"XX\"))"
+    }
+  ],
+  "llm": {
+    "calls": 1,
+    "input_tokens": 6793,
+    "output_tokens": 7239,
+    "seconds": 0.01
+  },
+  "seconds": {
+    "llm_improve": 0.01,
+    "coverage": 0.83,
+    "mutation": 19.4
+  },
+  "test_file": "string_utils/iter3/test_string_utils.py",
+  "first_run_fail_rate": 0.0
+}

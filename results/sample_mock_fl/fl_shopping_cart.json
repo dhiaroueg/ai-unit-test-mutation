@@ -1,0 +1,570 @@
+{
+  "target": "shopping_cart",
+  "llm": "mock:heuristic-v1",
+  "tie_break": "average",
+  "tried_mutants": 13,
+  "bugs": [
+    {
+      "id": "shopping_cart:98:AOR:60",
+      "operator": "AOR",
+      "function": "ShoppingCart.discount",
+      "line": 98,
+      "diff": "-            coupon_discount = (subtotal - volume_discount) * COUPONS[self.coupon]\n+            coupon_discount = (subtotal - volume_discount) / COUPONS[self.coupon]",
+      "failed_tests": 13,
+      "passed_tests": 618,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 2.0,
+          "exam": 0.03125
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:39:ROR:13",
+      "operator": "ROR",
+      "function": "ShoppingCart.add",
+      "line": 39,
+      "diff": "-        if unit_price < 0:\n+        if unit_price >= 0:",
+      "failed_tests": 270,
+      "passed_tests": 361,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 3.5,
+          "exam": 0.0546875
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            40
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            40
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:107:RVR:72",
+      "operator": "RVR",
+      "function": "ShoppingCart.shipping",
+      "line": 107,
+      "diff": "-        return SHIPPING_FEE\n+        return None",
+      "failed_tests": 46,
+      "passed_tests": 585,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            111
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            111
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:66:SDL:33",
+      "operator": "SDL",
+      "function": "ShoppingCart.remove",
+      "line": 66,
+      "diff": "-            item.quantity -= quantity\n+            pass",
+      "failed_tests": 20,
+      "passed_tests": 611,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 1.5,
+          "exam": 0.0234375
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:103:UOI:64",
+      "operator": "UOI",
+      "function": "ShoppingCart.shipping",
+      "line": 103,
+      "diff": "-        if not self.items:\n+        if  self.items:",
+      "failed_tests": 109,
+      "passed_tests": 522,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 4.0,
+          "exam": 0.0625
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 2.0,
+          "exam": 0.03125,
+          "suspects": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 2.0,
+          "exam": 0.03125,
+          "suspects": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:99:AOR:62",
+      "operator": "AOR",
+      "function": "ShoppingCart.discount",
+      "line": 99,
+      "diff": "-        return round(volume_discount + coupon_discount, 2)\n+        return round(volume_discount - coupon_discount, 2)",
+      "failed_tests": 8,
+      "passed_tests": 623,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 18.5,
+          "exam": 0.2890625
+        },
+        "ochiai": {
+          "rank": 15.5,
+          "exam": 0.2421875
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:106:CRP:70",
+      "operator": "CRP",
+      "function": "ShoppingCart.shipping",
+      "line": 106,
+      "diff": "-            return 0.0\n+            return 1.0",
+      "failed_tests": 31,
+      "passed_tests": 600,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 5.0,
+          "exam": 0.078125,
+          "suspects": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 5.0,
+          "exam": 0.078125,
+          "suspects": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:105:ROR:68",
+      "operator": "ROR",
+      "function": "ShoppingCart.shipping",
+      "line": 105,
+      "diff": "-        if self.subtotal() - self.discount() >= FREE_SHIPPING_THRESHOLD:\n+        if self.subtotal() - self.discount() < FREE_SHIPPING_THRESHOLD:",
+      "failed_tests": 66,
+      "passed_tests": 565,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 3.0,
+          "exam": 0.046875
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 4.0,
+          "exam": 0.0625,
+          "suspects": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 4.0,
+          "exam": 0.0625,
+          "suspects": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:22:RVR:8",
+      "operator": "RVR",
+      "function": "Item.subtotal",
+      "line": 22,
+      "diff": "-        return round(self.unit_price * self.quantity, 2)\n+        return None",
+      "failed_tests": 228,
+      "passed_tests": 403,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 1.5,
+          "exam": 0.0234375
+        },
+        "ochiai": {
+          "rank": 1.0,
+          "exam": 0.015625
+        },
+        "ai_plain": {
+          "rank": 1.0,
+          "exam": 0.015625,
+          "suspects": [
+            22,
+            79,
+            80,
+            110,
+            111
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 1.0,
+          "exam": 0.015625,
+          "suspects": [
+            22,
+            79,
+            80,
+            110,
+            111
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:62:SDL:30",
+      "operator": "SDL",
+      "function": "ShoppingCart.remove",
+      "line": 62,
+      "diff": "-        item = self.items[name]\n+        pass",
+      "failed_tests": 39,
+      "passed_tests": 592,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 2.5,
+          "exam": 0.0390625
+        },
+        "ochiai": {
+          "rank": 2.0,
+          "exam": 0.03125
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            63
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            63
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:111:AOR:75",
+      "operator": "AOR",
+      "function": "ShoppingCart.total",
+      "line": 111,
+      "diff": "-        return round(self.subtotal() - self.discount() + self.shipping(), 2)\n+        return round(self.subtotal() - self.discount() - self.shipping(), 2)",
+      "failed_tests": 22,
+      "passed_tests": 609,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 3.0,
+          "exam": 0.046875
+        },
+        "ochiai": {
+          "rank": 3.0,
+          "exam": 0.046875
+        },
+        "ai_plain": {
+          "rank": 2.0,
+          "exam": 0.03125,
+          "suspects": [
+            110,
+            111
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 2.0,
+          "exam": 0.03125,
+          "suspects": [
+            110,
+            111
+          ]
+        }
+      }
+    },
+    {
+      "id": "shopping_cart:60:CRP:28",
+      "operator": "CRP",
+      "function": "ShoppingCart.remove",
+      "line": 60,
+      "diff": "-        if quantity < 1:\n+        if quantity < 2:",
+      "failed_tests": 6,
+      "passed_tests": 625,
+      "executable_lines": 64,
+      "methods": {
+        "tarantula": {
+          "rank": 2.0,
+          "exam": 0.03125
+        },
+        "ochiai": {
+          "rank": 2.0,
+          "exam": 0.03125
+        },
+        "ai_plain": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            61
+          ]
+        },
+        "ai_hybrid": {
+          "rank": 65.0,
+          "exam": 1.0,
+          "suspects": [
+            61
+          ]
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "ochiai": {
+      "bugs": 12,
+      "top1": 8,
+      "top1_pct": 66.7,
+      "top3": 11,
+      "top3_pct": 91.7,
+      "top5": 11,
+      "top5_pct": 91.7,
+      "top10": 11,
+      "top10_pct": 91.7,
+      "mean_rank": 2.54,
+      "mean_exam": 0.0397
+    },
+    "tarantula": {
+      "bugs": 12,
+      "top1": 2,
+      "top1_pct": 16.7,
+      "top3": 9,
+      "top3_pct": 75.0,
+      "top5": 11,
+      "top5_pct": 91.7,
+      "top10": 11,
+      "top10_pct": 91.7,
+      "mean_rank": 3.62,
+      "mean_exam": 0.0566
+    },
+    "ai_hybrid": {
+      "bugs": 12,
+      "top1": 1,
+      "top1_pct": 8.3,
+      "top3": 3,
+      "top3_pct": 25.0,
+      "top5": 5,
+      "top5_pct": 41.7,
+      "top10": 5,
+      "top10_pct": 41.7,
+      "mean_rank": 39.08,
+      "mean_exam": 0.6016
+    },
+    "ai_plain": {
+      "bugs": 12,
+      "top1": 1,
+      "top1_pct": 8.3,
+      "top3": 3,
+      "top3_pct": 25.0,
+      "top5": 5,
+      "top5_pct": 41.7,
+      "top10": 5,
+      "top10_pct": 41.7,
+      "mean_rank": 39.08,
+      "mean_exam": 0.6016
+    }
+  },
+  "llm_stats": {
+    "calls": 24,
+    "input_tokens": 35119,
+    "output_tokens": 1722,
+    "seconds": 0.02
+  }
+}

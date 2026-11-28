@@ -1,0 +1,19 @@
+{
+  "llm": "mock",
+  "model": null,
+  "temperature": 0.2,
+  "max_output_tokens": 8000,
+  "iterations": 3,
+  "max_repair": 2,
+  "max_survivors_in_prompt": 25,
+  "target_score": 0.95,
+  "use_hypothesis": false,
+  "mutation_engine": "builtin",
+  "workers": 2,
+  "mutant_timeout": null,
+  "seed": 0,
+  "out_dir": "results",
+  "manual_minutes_per_test": 4.0,
+  "manual_minutes_per_fix": 2.0,
+  "mock_error_rate": 0.15
+}

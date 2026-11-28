@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+.env
+*.egg-info/
+build/
+dist/
+mutants/
+.hypothesis/
+# Les résultats d'exécution sont régénérables (sauf l'exemple versionné)
+results/*
+!results/sample_mock_run/
+!results/sample_mock_fl/

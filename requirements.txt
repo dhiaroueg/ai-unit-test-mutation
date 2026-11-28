@@ -1,0 +1,16 @@
+# Noyau (obligatoire)
+pytest>=7.4
+pytest-cov>=4.1
+coverage>=7.3
+
+# Fortement recommandé
+hypothesis>=6.90      # tests basés sur les propriétés (option --use-hypothesis)
+matplotlib>=3.7       # graphique avant/après dans le rapport
+
+# Backends de mutation alternatifs (optionnel, Linux/macOS/WSL)
+mutmut>=3.0
+
+# Fournisseurs LLM (installer uniquement celui que vous utilisez)
+anthropic>=0.40       # --llm anthropic
+openai>=1.40          # --llm openai (et tout serveur compatible OpenAI : LM Studio, vLLM, Groq, Mistral...)
+# Ollama : aucune dépendance (HTTP direct)  -> --llm ollama

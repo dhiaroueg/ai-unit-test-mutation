@@ -1,0 +1,175 @@
+{
+  "iteration": 2,
+  "accepted": true,
+  "note": "",
+  "n_collected": 216,
+  "n_test_functions": 12,
+  "first_run_collected": 216,
+  "first_run_failed": 0,
+  "repair_attempts": 0,
+  "syntax_errors": 0,
+  "pruned_tests": [],
+  "line_cov": 0.9772727272727273,
+  "branch_cov": 0.9444444444444444,
+  "statements": 44,
+  "missing_lines": [
+    65
+  ],
+  "mutation": {
+    "engine": "builtin",
+    "total": 64,
+    "killed": 52,
+    "survived": 12,
+    "timeout": 0,
+    "error": 0,
+    "score": 0.8125,
+    "duration_s": 19.81
+  },
+  "survivors": [
+    {
+      "id": "bank_account:17:CRP:1",
+      "operator": "CRP",
+      "line": 17,
+      "end_line": 17,
+      "function": "BankAccount.__init__",
+      "status": "survived",
+      "original": "0.0",
+      "replacement": "1.0",
+      "diff": "-    def __init__(self, owner: str, balance: float = 0.0, overdraft_limit: float = 0.0):\n+    def __init__(self, owner: str, balance: float = 1.0, overdraft_limit: float = 0.0):"
+    },
+    {
+      "id": "bank_account:17:CRP:2",
+      "operator": "CRP",
+      "line": 17,
+      "end_line": 17,
+      "function": "BankAccount.__init__",
+      "status": "survived",
+      "original": "0.0",
+      "replacement": "1.0",
+      "diff": "-    def __init__(self, owner: str, balance: float = 0.0, overdraft_limit: float = 0.0):\n+    def __init__(self, owner: str, balance: float = 0.0, overdraft_limit: float = 1.0):"
+    },
+    {
+      "id": "bank_account:24:CRP:4",
+      "operator": "CRP",
+      "line": 24,
+      "end_line": 24,
+      "function": "BankAccount.__init__",
+      "status": "survived",
+      "original": "\"owner is required\"",
+      "replacement": "(\"XX\" + \"owner is required\" + \"XX\")",
+      "diff": "-            raise ValueError(\"owner is required\")\n+            raise ValueError((\"XX\" + \"owner is required\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:26:CRP:8",
+      "operator": "CRP",
+      "line": 26,
+      "end_line": 26,
+      "function": "BankAccount.__init__",
+      "status": "survived",
+      "original": "\"overdraft_limit must be >= 0\"",
+      "replacement": "(\"XX\" + \"overdraft_limit must be >= 0\" + \"XX\")",
+      "diff": "-            raise ValueError(\"overdraft_limit must be >= 0\")\n+            raise ValueError((\"XX\" + \"overdraft_limit must be >= 0\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:38:CRP:15",
+      "operator": "CRP",
+      "line": 38,
+      "end_line": 38,
+      "function": "BankAccount.deposit",
+      "status": "survived",
+      "original": "\"amount must be positive\"",
+      "replacement": "(\"XX\" + \"amount must be positive\" + \"XX\")",
+      "diff": "-            raise ValueError(\"amount must be positive\")\n+            raise ValueError((\"XX\" + \"amount must be positive\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:51:CRP:24",
+      "operator": "CRP",
+      "line": 51,
+      "end_line": 51,
+      "function": "BankAccount.withdraw",
+      "status": "survived",
+      "original": "\"amount must be positive\"",
+      "replacement": "(\"XX\" + \"amount must be positive\" + \"XX\")",
+      "diff": "-            raise ValueError(\"amount must be positive\")\n+            raise ValueError((\"XX\" + \"amount must be positive\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:53:CRP:28",
+      "operator": "CRP",
+      "line": 53,
+      "end_line": 53,
+      "function": "BankAccount.withdraw",
+      "status": "survived",
+      "original": "\"insufficient funds\"",
+      "replacement": "(\"XX\" + \"insufficient funds\" + \"XX\")",
+      "diff": "-            raise InsufficientFundsError(\"insufficient funds\")\n+            raise InsufficientFundsError((\"XX\" + \"insufficient funds\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:65:CRP:35",
+      "operator": "CRP",
+      "line": 65,
+      "end_line": 65,
+      "function": "BankAccount.transfer",
+      "status": "survived",
+      "original": "\"cannot transfer to the same account\"",
+      "replacement": "(\"XX\" + \"cannot transfer to the same account\" + \"XX\")",
+      "diff": "-            raise ValueError(\"cannot transfer to the same account\")\n+            raise ValueError((\"XX\" + \"cannot transfer to the same account\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:67:SDL:37",
+      "operator": "SDL",
+      "line": 67,
+      "end_line": 67,
+      "function": "BankAccount.transfer",
+      "status": "survived",
+      "original": "other.deposit(amount)",
+      "replacement": "pass",
+      "diff": "-        other.deposit(amount)\n+        pass"
+    },
+    {
+      "id": "bank_account:77:CRP:45",
+      "operator": "CRP",
+      "line": 77,
+      "end_line": 77,
+      "function": "BankAccount.apply_interest",
+      "status": "survived",
+      "original": "\"rate must be between 0 and 1\"",
+      "replacement": "(\"XX\" + \"rate must be between 0 and 1\" + \"XX\")",
+      "diff": "-            raise ValueError(\"rate must be between 0 and 1\")\n+            raise ValueError((\"XX\" + \"rate must be between 0 and 1\" + \"XX\"))"
+    },
+    {
+      "id": "bank_account:85:CRP:59",
+      "operator": "CRP",
+      "line": 85,
+      "end_line": 85,
+      "function": "BankAccount.statement",
+      "status": "survived",
+      "original": "5",
+      "replacement": "6",
+      "diff": "-    def statement(self, last: int = 5) -> list[str]:\n+    def statement(self, last: int = 6) -> list[str]:"
+    },
+    {
+      "id": "bank_account:92:CRP:63",
+      "operator": "CRP",
+      "line": 92,
+      "end_line": 92,
+      "function": "BankAccount.statement",
+      "status": "survived",
+      "original": "\"last must be >= 1\"",
+      "replacement": "(\"XX\" + \"last must be >= 1\" + \"XX\")",
+      "diff": "-            raise ValueError(\"last must be >= 1\")\n+            raise ValueError((\"XX\" + \"last must be >= 1\" + \"XX\"))"
+    }
+  ],
+  "llm": {
+    "calls": 1,
+    "input_tokens": 8547,
+    "output_tokens": 10550,
+    "seconds": 0.04
+  },
+  "seconds": {
+    "llm_improve": 0.04,
+    "coverage": 0.61,
+    "mutation": 19.81
+  },
+  "test_file": "bank_account/iter2/test_bank_account.py",
+  "first_run_fail_rate": 0.0
+}
