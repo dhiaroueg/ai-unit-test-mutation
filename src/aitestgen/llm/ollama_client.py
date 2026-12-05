@@ -20,8 +20,9 @@ class OllamaClient(LLMClient):
     name = "ollama"
 
     def __init__(self, model: str | None = None, temperature: float | None = 0.2, max_tokens: int = 8000):
-        self.model = model or os.environ.get("AITESTGEN_MODEL") or DEFAULT_MODEL
-        self.host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+        self.model = model or os.environ.get("OLLAMA_MODEL") or os.environ.get("AITESTGEN_MODEL") or DEFAULT_MODEL
+        self.host = (os.environ.get("OLLAMA_HOST") or os.environ.get("OLLAMA_BASE_URL")
+                     or "http://localhost:11434").strip().rstrip("/")
         if not self.host.startswith("http"):
             self.host = "http://" + self.host
         self.temperature = 0.2 if temperature is None else temperature

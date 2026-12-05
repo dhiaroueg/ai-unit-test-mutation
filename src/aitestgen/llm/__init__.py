@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import os
+
 from aitestgen.config import Settings
 from aitestgen.llm.base import LLMClient, LLMRequest, LLMResponse, LLMStats, TrackedLLM
 
-PROVIDERS = ("mock", "anthropic", "openai", "ollama")
+PROVIDERS = ("mock", "anthropic", "openai", "ollama", "groq")
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
 
 
 def make_client(settings: Settings) -> LLMClient:
@@ -22,6 +26,18 @@ def make_client(settings: Settings) -> LLMClient:
         from aitestgen.llm.openai_client import OpenAIClient
 
         return OpenAIClient(**kw)
+    if name == "groq":
+        from aitestgen.llm.openai_client import OpenAIClient
+
+        key = os.environ.get("GROQ_API_KEY")
+        if not key:
+            raise RuntimeError("GROQ_API_KEY manquante : renseignez-la dans .env (GROQ_API_KEY=gsk_...) "
+                               "ou dans le terminal ($env:GROQ_API_KEY=\"gsk_...\").")
+        kw["model"] = settings.model or os.environ.get("GROQ_MODEL") or os.environ.get("AITESTGEN_MODEL") \
+            or GROQ_DEFAULT_MODEL
+        client = OpenAIClient(api_key=key, base_url=os.environ.get("GROQ_BASE_URL") or GROQ_BASE_URL, **kw)
+        client.name = "groq"
+        return client
     if name == "ollama":
         from aitestgen.llm.ollama_client import OllamaClient
 

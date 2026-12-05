@@ -45,7 +45,7 @@ def test_full_pipeline_improves_and_reports(tiny_target, tmp_path):
     # le taux d'hallucination simulé a déclenché la boucle de réparation
     assert summary["totals"]["repair_attempts"] >= 1
     assert (run_dir / tiny_target.name / "final" / f"test_{tiny_target.name}.py").exists()
-    calls = [json.loads(line) for line in (run_dir / "llm_calls.jsonl").read_text().splitlines()]
+    calls = [json.loads(line) for line in (run_dir / "llm_calls.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {"generate", "repair"} <= {c["role"] for c in calls}
     report = build_report(run_dir)
     text = report.read_text(encoding="utf-8")

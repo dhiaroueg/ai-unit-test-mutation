@@ -93,7 +93,7 @@ def test_ollama_client_against_local_http_server(monkeypatch, tmp_path):
         server.shutdown()
     assert resp.text == "ok" and llm.stats.calls == 1 and llm.stats.input_tokens == 4
     assert seen["path"] == "/api/chat" and seen["body"]["model"] == "qwen" and seen["body"]["stream"] is False
-    entry = json.loads((tmp_path / "log.jsonl").read_text())
+    entry = json.loads((tmp_path / "log.jsonl").read_text(encoding="utf-8"))
     assert entry["tag"] == "t" and entry["prompt"] == "écris des tests" and entry["response"] == "ok"
 
 

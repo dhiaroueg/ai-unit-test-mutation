@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 from aitestgen.config import Settings, Target
+from aitestgen.envfile import load_env
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES_DIR = PROJECT_ROOT / "examples" / "targets"
@@ -36,8 +38,9 @@ def _add_common(p: argparse.ArgumentParser) -> None:
 
 
 def _add_llm(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--llm", default="mock", choices=["mock", "anthropic", "openai", "ollama"],
-                   help="fournisseur (mock = heuristique hors-ligne, PAS un LLM)")
+    p.add_argument("--llm", default=os.environ.get("LLM_PROVIDER", "mock").strip().lower(),
+                   choices=["mock", "anthropic", "openai", "ollama", "groq"],
+                   help="fournisseur (défaut : $LLM_PROVIDER du .env, sinon mock ; mock = heuristique, PAS un LLM)")
     p.add_argument("--model", default=None, help="nom du modèle (sinon $AITESTGEN_MODEL ou défaut du fournisseur)")
     p.add_argument("--temperature", type=float, default=0.2)
     p.add_argument("--mock-error-rate", type=float, default=0.15,
@@ -132,6 +135,7 @@ def cmd_report(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_env()  # lit .env AVANT la construction du parseur (LLM_PROVIDER sert de défaut à --llm)
     parser = argparse.ArgumentParser(prog="aitestgen", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)

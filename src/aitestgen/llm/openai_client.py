@@ -16,13 +16,14 @@ DEFAULT_MODEL = "gpt-4.1"
 class OpenAIClient(LLMClient):
     name = "openai"
 
-    def __init__(self, model: str | None = None, temperature: float | None = 0.2, max_tokens: int = 8000):
+    def __init__(self, model: str | None = None, temperature: float | None = 0.2, max_tokens: int = 8000,
+                 api_key: str | None = None, base_url: str | None = None):
         try:
             from openai import OpenAI
         except ImportError as exc:  # pragma: no cover
             raise RuntimeError("Installez le SDK : pip install openai") from exc
-        base_url = os.environ.get("OPENAI_BASE_URL")
-        api_key = os.environ.get("OPENAI_API_KEY") or ("not-needed" if base_url else None)
+        base_url = base_url or os.environ.get("OPENAI_BASE_URL")
+        api_key = api_key or os.environ.get("OPENAI_API_KEY") or ("not-needed" if base_url else None)
         if not api_key:
             raise RuntimeError("Variable d'environnement OPENAI_API_KEY manquante.")
         self.client = OpenAI(api_key=api_key, base_url=base_url)
