@@ -105,7 +105,7 @@ def test_server_security_and_pages(web):
     assert call(base, "/", headers={"Host": "evil.example"})[0] == 403  # anti DNS-rebinding
     status, body = call(base, "/api/state", token=app.token)
     state = json.loads(body)
-    assert status == 200 and {p["id"] for p in state["providers"]} == {"ollama", "groq", "openai", "anthropic", "mock"}
+    assert status == 200 and {p["id"] for p in state["providers"]} == {"ollama", "groq", "mistral", "openai", "anthropic", "mock"}
     assert any(r["name"] == "sample_mock_run" for r in state["runs"])
 
 

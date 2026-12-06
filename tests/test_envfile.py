@@ -81,3 +81,127 @@ def test_ollama_reads_ollama_model_and_base_url(monkeypatch):
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9999 ")
     c = make_client(Settings(llm="ollama"))
     assert c.model == "mistral:latest" and c.host == "http://127.0.0.1:9999"
+
+
+def test_rate_limit_is_retried_then_succeeds(monkeypatch):
+    from aitestgen.llm import openai_client as oc
+
+    sleeps = []
+    monkeypatch.setattr(oc.time, "sleep", lambda s: sleeps.append(s))
+    state = {"n": 0}
+
+    class Completions:
+        def create(self, **kw):
+            state["n"] += 1
+            if state["n"] < 3:
+                raise RuntimeError("Error code: 429 - Rate limit reached ... Please try again in 127.5ms.")
+            msg = types.SimpleNamespace(content="ok")
+            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg)],
+                                         usage=types.SimpleNamespace(prompt_tokens=1, completion_tokens=1))
+
+    class OpenAI:
+        def __init__(self, **kw):
+            self.chat = types.SimpleNamespace(completions=Completions())
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=OpenAI))
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    assert make_client(Settings(llm="openai", model="m")).complete(REQ).text == "ok"
+    assert state["n"] == 3 and len(sleeps) == 2 and all(0.6 <= s < 1 for s in sleeps)
+
+
+def test_retry_delay_parsing():
+    from aitestgen.llm.openai_client import _retry_delay
+
+    assert _retry_delay("try again in 1m2.5s", 0) == pytest.approx(63.0)
+    assert _retry_delay("Please try again in 3s", 0) == pytest.approx(3.5)
+    assert _retry_delay("no hint", 3) == 8.0
+
+
+# --------------------------------------------------------------------------- Mistral et erreur 413
+class _HttpError(Exception):
+    def __init__(self, status, msg):
+        super().__init__(msg)
+        self.status_code = status
+
+
+def _fake_openai(monkeypatch, create):
+    class OpenAI:
+        def __init__(self, **kw):
+            self.init = kw
+            self.chat = types.SimpleNamespace(completions=types.SimpleNamespace(create=create))
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=OpenAI))
+
+
+def _ok_response():
+    msg = types.SimpleNamespace(content="ok")
+    return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg)],
+                                 usage=types.SimpleNamespace(prompt_tokens=1, completion_tokens=1))
+
+
+def test_mistral_uses_its_endpoint_key_and_default_model(monkeypatch):
+    seen = {}
+
+    def create(**kw):
+        seen["call"] = kw
+        return _ok_response()
+
+    class OpenAI:
+        def __init__(self, **kw):
+            seen["init"] = kw
+            self.chat = types.SimpleNamespace(completions=types.SimpleNamespace(create=create))
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=OpenAI))
+    monkeypatch.setenv("MISTRAL_API_KEY", "mk-test")
+    for var in ("MISTRAL_MODEL", "MISTRAL_BASE_URL", "AITESTGEN_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    client = make_client(Settings(llm="mistral"))
+    assert client.name == "mistral" and client.complete(REQ).text == "ok"
+    assert seen["init"]["base_url"] == "https://api.mistral.ai/v1" and seen["init"]["api_key"] == "mk-test"
+    assert seen["call"]["model"] == "mistral-small-latest"
+    monkeypatch.setenv("MISTRAL_MODEL", "codestral-latest")
+    assert make_client(Settings(llm="mistral")).model == "codestral-latest"
+
+
+def test_mistral_without_key_gives_clear_error(monkeypatch):
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=object))
+    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="MISTRAL_API_KEY manquante"):
+        make_client(Settings(llm="mistral"))
+
+
+def test_413_shrinks_requested_output_then_remembers_limit(monkeypatch):
+    calls = []
+
+    def create(**kw):
+        calls.append(kw.get("max_tokens"))
+        if len(calls) == 1:
+            raise _HttpError(413, "Request too large ... tokens per minute (TPM): Limit 8000, Requested 9332")
+        return _ok_response()
+
+    _fake_openai(monkeypatch, create)
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    client = make_client(Settings(llm="openai", model="m", max_output_tokens=8000))
+    assert client.complete(REQ).text == "ok"
+    assert calls == [8000, 8000 - (9332 - 8000) - 150]          # l'excédent est retiré de la réponse demandée
+    assert client.tpm_limit == 8000
+    assert client.complete(REQ).text == "ok" and calls[-1] < 8000   # la limite apprise s'applique aux appels suivants
+
+
+def test_413_that_cannot_be_fixed_raises_clear_error(monkeypatch):
+    from aitestgen.llm.openai_client import RequestTooLarge
+
+    def create(**kw):
+        raise _HttpError(413, "Request too large: Limit 8000, Requested 20000")
+
+    _fake_openai(monkeypatch, create)
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    with pytest.raises(RequestTooLarge, match="Mistral"):
+        make_client(Settings(llm="openai", model="m", max_output_tokens=8000)).complete(REQ)
+
+
+def test_http_status_decides_rate_limit_not_digits_in_message():
+    from aitestgen.llm.openai_client import _is_rate_limit, _is_too_large
+
+    assert not _is_rate_limit(_HttpError(413, "org_01k429xyz too large"))
+    assert _is_rate_limit(_HttpError(429, "slow down")) and _is_too_large(_HttpError(413, "x"))

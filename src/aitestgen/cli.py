@@ -39,7 +39,7 @@ def _add_common(p: argparse.ArgumentParser) -> None:
 
 def _add_llm(p: argparse.ArgumentParser) -> None:
     p.add_argument("--llm", default=os.environ.get("LLM_PROVIDER", "mock").strip().lower(),
-                   choices=["mock", "anthropic", "openai", "ollama", "groq"],
+                   choices=["mock", "anthropic", "openai", "ollama", "groq", "mistral"],
                    help="fournisseur (défaut : $LLM_PROVIDER du .env, sinon mock ; mock = heuristique, PAS un LLM)")
     p.add_argument("--model", default=None, help="nom du modèle (sinon $AITESTGEN_MODEL ou défaut du fournisseur)")
     p.add_argument("--temperature", type=float, default=0.2)

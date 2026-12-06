@@ -5,9 +5,17 @@ import os
 from aitestgen.config import Settings
 from aitestgen.llm.base import LLMClient, LLMRequest, LLMResponse, LLMStats, TrackedLLM
 
-PROVIDERS = ("mock", "anthropic", "openai", "ollama", "groq")
+PROVIDERS = ("mock", "anthropic", "openai", "ollama", "groq", "mistral")
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
+
+# API distantes qui parlent le protocole OpenAI : même client, URL/clé/modèle différents.
+OPENAI_COMPATIBLE = {
+    "groq": dict(base_url=GROQ_BASE_URL, base_env="GROQ_BASE_URL", key_env="GROQ_API_KEY",
+                 model_env="GROQ_MODEL", default_model=GROQ_DEFAULT_MODEL),
+    "mistral": dict(base_url="https://api.mistral.ai/v1", base_env="MISTRAL_BASE_URL", key_env="MISTRAL_API_KEY",
+                    model_env="MISTRAL_MODEL", default_model="mistral-small-latest"),
+}
 
 
 def make_client(settings: Settings) -> LLMClient:
@@ -26,17 +34,18 @@ def make_client(settings: Settings) -> LLMClient:
         from aitestgen.llm.openai_client import OpenAIClient
 
         return OpenAIClient(**kw)
-    if name == "groq":
+    if name in OPENAI_COMPATIBLE:
         from aitestgen.llm.openai_client import OpenAIClient
 
-        key = os.environ.get("GROQ_API_KEY")
+        spec = OPENAI_COMPATIBLE[name]
+        key = os.environ.get(spec["key_env"])
         if not key:
-            raise RuntimeError("GROQ_API_KEY manquante : renseignez-la dans .env (GROQ_API_KEY=gsk_...) "
+            raise RuntimeError(f"{spec['key_env']} manquante : renseignez-la dans .env ({spec['key_env']}=...) "
                                "ou dans l'interface (page « Modèle IA »).")
-        kw["model"] = settings.model or os.environ.get("GROQ_MODEL") or os.environ.get("AITESTGEN_MODEL") \
-            or GROQ_DEFAULT_MODEL
-        client = OpenAIClient(api_key=key, base_url=os.environ.get("GROQ_BASE_URL") or GROQ_BASE_URL, **kw)
-        client.name = "groq"
+        kw["model"] = settings.model or os.environ.get(spec["model_env"]) or os.environ.get("AITESTGEN_MODEL") \
+            or spec["default_model"]
+        client = OpenAIClient(api_key=key, base_url=os.environ.get(spec["base_env"]) or spec["base_url"], **kw)
+        client.name = name
         return client
     if name == "ollama":
         from aitestgen.llm.ollama_client import OllamaClient

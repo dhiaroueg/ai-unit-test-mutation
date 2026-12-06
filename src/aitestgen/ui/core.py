@@ -50,12 +50,23 @@ PROVIDERS: list[dict] = [
                 "garde 1 worker et laisse le programme patienter si besoin.",
     },
     {
+        "id": "mistral", "label": "Mistral", "tagline": "API française, limites larges", "cli": "mistral",
+        "badges": ["Cloud", "Offre gratuite"], "needs_key": True, "key_env": "MISTRAL_API_KEY",
+        "default_model": "mistral-small-latest",
+        "models": ["mistral-small-latest", "codestral-latest", "devstral-small-latest", "mistral-medium-latest",
+                   "mistral-large-latest"],
+        "facts": [["Coût", "Offre gratuite « Experiment »"], ["Internet", "Oui"],
+                  ["Confidentialité", "Code envoyé à Mistral"], ["Vitesse", "Rapide"]],
+        "hint": "Clé gratuite sans carte bancaire : console.mistral.ai → API Keys → Create new key. "
+                "Les limites gratuites sont bien plus larges que celles de Groq.",
+    },
+    {
         "id": "openai", "label": "OpenAI", "tagline": "GPT ou serveur compatible", "cli": "openai",
         "badges": ["Cloud", "Payant"], "needs_key": True, "key_env": "OPENAI_API_KEY",
         "default_model": "gpt-4.1", "models": ["gpt-4.1", "gpt-4.1-mini", "gpt-4o-mini"],
         "facts": [["Coût", "Payant à l'usage"], ["Internet", "Oui"],
                   ["Confidentialité", "Code envoyé à OpenAI"], ["Vitesse", "Rapide"]],
-        "hint": "Accepte aussi LM Studio, vLLM, Mistral… via l'URL de base.",
+        "hint": "Accepte aussi LM Studio, vLLM… via l'URL de base.",
         "base_url": True,
     },
     {
@@ -102,7 +113,8 @@ def env_status() -> dict:
     return {
         "keys": keys,
         "llm_provider": (os.environ.get("LLM_PROVIDER") or "").lower(),
-        "models": {"groq": os.environ.get("GROQ_MODEL"), "ollama": os.environ.get("OLLAMA_MODEL"),
+        "models": {"groq": os.environ.get("GROQ_MODEL"), "mistral": os.environ.get("MISTRAL_MODEL"),
+                   "ollama": os.environ.get("OLLAMA_MODEL"),
                    "any": os.environ.get("AITESTGEN_MODEL")},
         "ollama_host": os.environ.get("OLLAMA_HOST") or os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434",
         "openai_base_url": os.environ.get("OPENAI_BASE_URL") or "",
@@ -243,6 +255,9 @@ def _friendly_error(provider: str, exc: Exception) -> str:
     low = msg.lower()
     if "401" in low or "invalid api key" in low or "authentication" in low:
         return "Clé refusée (401). Vérifie qu'elle est complète, sans espace, et encore valide."
+    if "413" in low or "request too large" in low or "trop grande" in low:
+        return ("Requête trop grande pour la limite par minute de ton offre. Choisis un modèle à limite plus haute "
+                "(Mistral, llama-3.3-70b-versatile sur Groq) ou Ollama.")
     if "429" in low or "rate limit" in low:
         return "Limite de débit atteinte (429). Attends une minute, la connexion est pourtant bonne."
     if "404" in low or "model" in low and ("not found" in low or "does not exist" in low):
@@ -275,9 +290,9 @@ def update_env_file(path: Path, updates: dict[str, str]) -> None:
 def save_env_choice(p: dict) -> list[str]:
     spec = PROVIDER_BY_ID[p["provider"]]
     updates = {"LLM_PROVIDER": p["provider"]}
-    if p["provider"] == "groq":
+    if p["provider"] in ("groq", "mistral"):
         if p.get("model"):
-            updates["GROQ_MODEL"] = p["model"]
+            updates[p["provider"].upper() + "_MODEL"] = p["model"]
     elif p["provider"] == "ollama":
         if p.get("model"):
             updates["OLLAMA_MODEL"] = p["model"]

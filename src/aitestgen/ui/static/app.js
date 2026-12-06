@@ -286,7 +286,7 @@ function heroArt() {
 }
 function viewHome() {
   const steps = [
-    ['model', 'Choisir le modèle d\'IA', 'Ollama en local, Groq, OpenAI ou Anthropic. Teste la connexion en un clic.'],
+    ['model', 'Choisir le modèle d\'IA', 'Ollama en local, Groq, Mistral, OpenAI ou Anthropic. Teste la connexion en un clic.'],
     ['code', 'Choisir le code à tester', 'Les exemples fournis, un fichier .py importé ou du code collé.'],
     ['run', 'Lancer le run', 'L\'IA écrit les tests, on les répare, on les mesure, puis on les renforce.'],
     ['results', 'Lire les résultats', 'Couverture, mutation score, mutants survivants, tests finaux, rapport.'],
@@ -316,11 +316,11 @@ function viewHome() {
 const gloss = (t, d) => h('details', { class: 'gl' }, h('summary', {}, t), h('p', {}, d));
 
 /* ------------------------------------------------------------------ vue : modèle IA */
-const GLYPH = { ollama: '#1F2937', groq: '#F55036', openai: '#10A37F', anthropic: '#D97757', mock: '#64748B' };
+const GLYPH = { ollama: '#1F2937', groq: '#F55036', openai: '#10A37F', anthropic: '#D97757', mistral: '#FA520F', mock: '#64748B' };
 function selectProvider(id) {
   const p = S.data.providers.find(x => x.id === id);
   S.llm.provider = id; S.ping = null;
-  S.llm.model = (id === 'groq' && S.data.env.models.groq) || (id === 'ollama' && S.data.env.models.ollama) || p.default_model;
+  S.llm.model = S.data.env.models[id] || p.default_model;
   S.llm.api_key = ''; S.llm.base_url = S.data.env.openai_base_url; S.llm.host = S.data.env.ollama_host;
   if (id === 'groq' && S.settings.workers > 1) S.settings.workers = 1;
   persist(); render();
@@ -369,7 +369,7 @@ function viewModel() {
     p.needs_key && h('label', { class: 'field' }, h('span', { class: 'row', style: { gap: '8px' } }, 'Clé d\'API', envKey(p.id) && pill('détectée dans .env', 'ok')),
       h('div', { class: 'input-wrap' }, keyInput, eye), h('span', { class: 'hint' }, 'Gardée en mémoire pour cette session. Écrite sur disque seulement si tu cliques sur « Enregistrer dans .env ».')),
     p.base_url && h('label', { class: 'field' }, 'URL de base (facultatif)', h('input', { class: 'input mono', value: L.base_url, placeholder: 'http://localhost:1234/v1', oninput: e => { L.base_url = e.target.value; persist(); } }),
-      h('span', { class: 'hint' }, 'Pour LM Studio, vLLM, Mistral et tout serveur compatible OpenAI.')),
+      h('span', { class: 'hint' }, 'Pour LM Studio, vLLM et tout serveur compatible OpenAI.')),
     p.id === 'ollama' && h('label', { class: 'field' }, 'Adresse du serveur Ollama', h('input', { class: 'input mono', value: L.host, oninput: e => { L.host = e.target.value; persist(); } })),
     h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', disabled: S.pinging, onclick: testConnection }, S.pinging ? h('span', { class: 'spinner' }) : ico('plug'), S.pinging ? 'Test en cours…' : 'Tester la connexion'),
       p.id !== 'mock' && btn('Enregistrer dans .env', confirmSaveEnv, '', 'save')),
@@ -377,7 +377,8 @@ function viewModel() {
 
   const side = h('div', {}, h('div', { class: 'card-title', style: { marginBottom: '10px' } }, 'En bref'), h('div', { class: 'facts' }, p.facts.map(([k, v]) => h('div', {}, h('span', {}, k), h('span', {}, v)))),
     p.id === 'mock' && h('div', { style: { marginTop: '14px' } }, mockWarning()),
-    p.id === 'groq' && h('div', { style: { marginTop: '14px' } }, callout('', 'Limite gratuite : environ 8 000 tokens par minute sur gpt-oss-20b. Le programme patiente et réessaie tout seul.')));
+    p.id === 'groq' && h('div', { style: { marginTop: '14px' } }, callout('', 'Limite gratuite : environ 8 000 tokens par minute sur gpt-oss-20b (entrée + réponse). Le programme réduit tout seul la taille de la réponse et patiente si besoin. Pour de gros modules, préfère Mistral ou Ollama.')),
+    p.id === 'mistral' && h('div', { style: { marginTop: '14px' } }, callout('warn', 'Offre gratuite : Mistral peut utiliser tes requêtes pour entraîner ses modèles. N\'envoie pas de code confidentiel.')));
 
   return h('div', { class: 'view' },
     pageHead('Étape 1', 'Modèle d\'IA', 'Choisis qui écrit les tests. Tu pourras comparer plusieurs modèles dans l\'onglet « Comparer ».'),
@@ -490,13 +491,14 @@ function viewCode() {
 
 /* ------------------------------------------------------------------ suivi d'un job */
 function diagnose(log) {
-  if (/GROQ_API_KEY manquante|ANTHROPIC_API_KEY manquante|OPENAI_API_KEY manquante|Variable d'environnement .* manquante/i.test(log)) return 'Clé d\'API manquante : renseigne-la dans l\'étape « Modèle IA ».';
+  if (/GROQ_API_KEY manquante|MISTRAL_API_KEY manquante|ANTHROPIC_API_KEY manquante|OPENAI_API_KEY manquante|Variable d'environnement .* manquante/i.test(log)) return 'Clé d\'API manquante : renseigne-la dans l\'étape « Modèle IA ».';
   if (/No module named 'openai'/.test(log)) return 'Le SDK OpenAI manque : exécute  pip install openai  puis relance.';
   if (/No module named 'anthropic'/.test(log)) return 'Le SDK Anthropic manque : exécute  pip install anthropic  puis relance.';
   if (/Error code: 401|invalid api key|invalid_api_key/i.test(log)) return 'Clé refusée (401). Vérifie-la dans l\'étape « Modèle IA ».';
   if (/Error code: 404|model_not_found|does not exist/i.test(log)) return 'Modèle introuvable : vérifie son nom dans la liste du fournisseur.';
   if (/Ollama injoignable|Connection refused/i.test(log)) return 'Ollama est injoignable : lance l\'application Ollama puis relance.';
   if (/Connection error|getaddrinfo|Name or service not known|timed out/i.test(log)) return 'Connexion au fournisseur impossible : vérifie ta connexion Internet (ou l\'adresse du serveur).';
+  if (/Error code: 413|Request too large|Requête trop grande/i.test(log)) return 'Requête trop grande pour la limite par minute de l\'offre gratuite. Passe à Mistral (limites larges), à un autre modèle Groq (llama-3.3-70b-versatile) ou à Ollama.';
   if (/Error code: 429|rate limit/i.test(log)) return 'Limite de débit atteinte. Le programme réessaie tout seul ; si le run échoue, garde 1 processus ou attends une minute.';
   return null;
 }
@@ -769,7 +771,7 @@ async function init() {
   if (!ids.includes(S.llm.provider)) S.llm.provider = 'ollama';
   if (!localStorage.getItem(STORE) && ids.includes(env.llm_provider)) S.llm.provider = env.llm_provider;
   const p = spec();
-  if (!S.llm.model) S.llm.model = (p.id === 'groq' && env.models.groq) || (p.id === 'ollama' && env.models.ollama) || env.models.any || p.default_model;
+  if (!S.llm.model) S.llm.model = env.models[p.id] || env.models.any || p.default_model;
   if (!S.llm.host) S.llm.host = env.ollama_host;
   if (!S.llm.base_url) S.llm.base_url = env.openai_base_url;
   S.sel = S.sel.filter(path => allModules().some(m => m.path === path));
