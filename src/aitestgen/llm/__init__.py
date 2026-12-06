@@ -32,7 +32,7 @@ def make_client(settings: Settings) -> LLMClient:
         key = os.environ.get("GROQ_API_KEY")
         if not key:
             raise RuntimeError("GROQ_API_KEY manquante : renseignez-la dans .env (GROQ_API_KEY=gsk_...) "
-                               "ou dans le terminal ($env:GROQ_API_KEY=\"gsk_...\").")
+                               "ou dans l'interface (page « Modèle IA »).")
         kw["model"] = settings.model or os.environ.get("GROQ_MODEL") or os.environ.get("AITESTGEN_MODEL") \
             or GROQ_DEFAULT_MODEL
         client = OpenAIClient(api_key=key, base_url=os.environ.get("GROQ_BASE_URL") or GROQ_BASE_URL, **kw)

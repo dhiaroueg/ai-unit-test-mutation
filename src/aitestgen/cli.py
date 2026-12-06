@@ -127,6 +127,12 @@ def cmd_fl(args) -> int:
     return run_fl_cli(args, _targets(args), _settings)
 
 
+def cmd_ui(args) -> int:
+    from aitestgen.ui.server import serve
+
+    return serve(port=args.port, open_browser=not args.no_browser)
+
+
 def cmd_report(args) -> int:
     from aitestgen.report import build_report
 
@@ -171,6 +177,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="gestion des ex-aequo dans le calcul du rang")
     p.add_argument("--run-name", default=None)
     p.set_defaults(func=cmd_fl)
+
+    p = sub.add_parser("ui", help="interface web locale (choix du LLM, lancement, résultats)")
+    p.add_argument("--port", type=int, default=8765, help="port local (défaut : 8765)")
+    p.add_argument("--no-browser", action="store_true", help="ne pas ouvrir le navigateur automatiquement")
+    p.set_defaults(func=cmd_ui)
 
     p = sub.add_parser("report", help="regénérer le rapport d'un run")
     p.add_argument("run", help="dossier results/<run>")

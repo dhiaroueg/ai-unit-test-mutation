@@ -34,6 +34,9 @@ aitestgen = "aitestgen.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+aitestgen = ["ui/static/*"]
+
 # Configuration des tests DE L'OUTIL (dossier tests/). Les tests générés par l'IA
 # sont, eux, toujours exécutés dans un répertoire temporaire isolé (voir runner.py).
 [tool.pytest.ini_options]

@@ -86,6 +86,20 @@ contre les services en ligne dans l'environnement où le projet a été produit*
 `results/<run>/llm_calls.jsonl` ; en cas de souci de paramètre propre à un modèle (ex. `temperature`), voir
 `src/aitestgen/llm/*_client.py` (≈ 60 lignes chacun).
 
+## Interface web (AI Test Lab)
+
+Une interface locale, sans dépendance supplémentaire, pilote tout le projet : choix du modèle d'IA
+(Ollama, Groq, OpenAI, Anthropic ou mock), test de connexion, choix du code, lancement avec progression
+en direct, résultats (graphiques, mutants survivants, tests finaux, rapport), comparaison de runs et
+localisation de défauts.
+
+```bash
+python -m aitestgen ui          # ouvre http://127.0.0.1:8765
+```
+
+Sous Windows : double-clic sur `scripts\run_ui.bat`. L'interface n'écoute que sur ta machine
+(127.0.0.1) ; les clés d'API saisies restent en mémoire, sauf si tu cliques sur « Enregistrer dans .env ».
+
 ## Les commandes
 
 ```bash
