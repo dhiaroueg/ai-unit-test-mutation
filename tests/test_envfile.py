@@ -205,3 +205,28 @@ def test_http_status_decides_rate_limit_not_digits_in_message():
 
     assert not _is_rate_limit(_HttpError(413, "org_01k429xyz too large"))
     assert _is_rate_limit(_HttpError(429, "slow down")) and _is_too_large(_HttpError(413, "x"))
+
+
+def test_nvidia_uses_nim_endpoint_key_and_nemotron_default(monkeypatch):
+    seen = {}
+
+    def create(**kw):
+        seen["call"] = kw
+        return _ok_response()
+
+    class OpenAI:
+        def __init__(self, **kw):
+            seen["init"] = kw
+            self.chat = types.SimpleNamespace(completions=types.SimpleNamespace(create=create))
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=OpenAI))
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-test")
+    for var in ("NVIDIA_MODEL", "NVIDIA_BASE_URL", "AITESTGEN_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    client = make_client(Settings(llm="nvidia"))
+    assert client.name == "nvidia" and client.complete(REQ).text == "ok"
+    assert seen["init"]["base_url"] == "https://integrate.api.nvidia.com/v1" and seen["init"]["api_key"] == "nvapi-test"
+    assert seen["call"]["model"] == "nvidia/nemotron-3-ultra-550b-a55b"
+    monkeypatch.delenv("NVIDIA_API_KEY")
+    with pytest.raises(RuntimeError, match="NVIDIA_API_KEY manquante"):
+        make_client(Settings(llm="nvidia"))

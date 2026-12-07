@@ -87,7 +87,7 @@ const SETTINGS_DEFAULT = {
 const S = {
   view: 'home', data: null, sel: [], imported: [], srcMode: 'examples', ollamaModels: null, ping: null, pinging: false,
   llm: { provider: 'ollama', model: '', api_key: '', base_url: '', host: '' },
-  settings: { ...SETTINGS_DEFAULT }, job: null, runName: '', res: { name: null, data: null }, cache: {}, compare: [],
+  settings: { ...SETTINGS_DEFAULT }, job: null, runName: '', res: { name: null, data: null, scope: 'all' }, cache: {}, compare: [],
   fl: { module: '', tests: '', max_bugs: 15, ai_mode: 'both', tie_break: 'average', name: null, data: null },
 };
 const STORE = 'aitl.v1';
@@ -230,6 +230,149 @@ function lineChart({ xs, series, max = 1, height = 260 }) {
 }
 const PALETTE = ['var(--series-b)', 'var(--series-c)', 'var(--series-d)', 'var(--series-e)', '#0EA5E9', '#8B5CF6'];
 
+/* ------------------------------------------------------------------ graphiques d'analyse (page Résultats) */
+const niceMax = v => { if (!(v > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
+function stackChart({ cats, series, height = 270, fmt = v => num(v) }) {
+  const W = 640, ml = 58, mr = 12, mt = 22, mb = 44, pw = W - ml - mr, ph = height - mt - mb;
+  const totals = cats.map((_, i) => series.reduce((a, se) => a + (se.vals[i] || 0), 0));
+  const max = niceMax(Math.max(...totals, 1) * 1.08), y = v => mt + ph - (v / max) * ph;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${height}" role="img">`;
+  for (let i = 0; i <= 4; i++) { const v = max * i / 4; s += `<line class="gl" x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}"/><text x="${ml - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  const gw = pw / Math.max(1, cats.length), bw = Math.min(72, gw * 0.56);
+  cats.forEach((c, i) => {
+    const x = ml + gw * i + (gw - bw) / 2; let acc = 0;
+    series.forEach(se => {
+      const v = se.vals[i] || 0; if (!v) return;
+      const y1 = y(acc + v), y0 = y(acc);
+      s += `<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(1, y0 - y1)}" rx="3" style="fill:${se.color}"><title>${esc(se.name)} · ${esc(c)} : ${fmt(v)}</title></rect>`;
+      if (y0 - y1 > 20) s += `<text class="inl" x="${x + bw / 2}" y="${(y0 + y1) / 2 + 5}" text-anchor="middle">${fmt(v)}</text>`;
+      acc += v;
+    });
+    s += `<text class="val" x="${x + bw / 2}" y="${y(acc) - 6}" text-anchor="middle">${fmt(acc)}</text>`;
+    s += `<text x="${ml + gw * i + gw / 2}" y="${height - mb + 22}" text-anchor="middle">${esc(c)}</text>`;
+  });
+  return h('div', {}, legend(series), h('div', { html: s + '</svg>' }));
+}
+function hBarChart({ cats, series, fmt = v => num(v), labelW = 200 }) {
+  const W = 640, ml = labelW, mr = 56, mt = 6, bh = 14, gap = 4, pad = 16;
+  const rowH = series.length * (bh + gap) - gap + pad, height = mt + cats.length * rowH + 4;
+  const max = niceMax(Math.max(1, ...series.flatMap(se => se.vals.map(v => v || 0)))), pw = W - ml - mr, w = v => Math.max(v > 0 ? 3 : 0, (v / max) * pw);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${height}" role="img"><line class="gl" x1="${ml}" x2="${ml}" y1="${mt}" y2="${height - 4}"/>`;
+  cats.forEach((c, i) => {
+    const maxC = Math.floor((ml - 14) / 7.4), y0 = mt + i * rowH + pad / 2, lab = c.length > maxC ? '…' + c.slice(-(maxC - 1)) : c;
+    s += `<text x="${ml - 10}" y="${y0 + (series.length * (bh + gap) - gap) / 2 + 5}" text-anchor="end"><title>${esc(c)}</title>${esc(lab)}</text>`;
+    series.forEach((se, j) => {
+      const v = se.vals[i] || 0, yy = y0 + j * (bh + gap);
+      s += `<rect x="${ml}" y="${yy}" width="${w(v)}" height="${bh}" rx="4" style="fill:${se.color}"><title>${esc(se.name)} · ${esc(c)} : ${fmt(v)}</title></rect><text class="val" x="${ml + w(v) + 7}" y="${yy + bh - 2}">${fmt(v)}</text>`;
+    });
+  });
+  return h('div', {}, series.length > 1 && legend(series), h('div', { html: s + '</svg>' }));
+}
+const OP_LABEL = { AOR: 'Calcul (+ − × ÷)', ROR: 'Comparaison (< > ==)', LCR: 'Logique (and / or)', UOI: 'Négation (not)', CRP: 'Constante (50 → 51)', RVR: 'Valeur renvoyée', SDL: 'Ligne supprimée' };
+const OP_HELP = { AOR: 'le calcul a été modifié', ROR: 'la comparaison a été modifiée', LCR: 'and/or inversé', UOI: 'négation retirée', CRP: 'une constante a changé', RVR: 'return remplacé', SDL: 'une instruction a disparu' };
+/* une itération rejetée garde les mesures de la dernière suite retenue ; seul son coût (tokens, temps) compte */
+function effSeries(mod) {
+  let last = null;
+  return mod.iterations.map(it => { if (it.accepted || !last) last = it; return { cost: it, m: last, rejected: !it.accepted && it.iteration > 0 }; });
+}
+function aggregateInsights(mods) {
+  const E = mods.map(effSeries), K = Math.max(1, ...E.map(e => e.length));
+  const rows = Array.from({ length: K }, (_, k) => {
+    const r = { k, label: k === 0 ? 'Initial' : `Itér. ${k}`, rejected: false, sc: [], ln: [], br: [], killed: 0, survived: 0, timeout: 0, total: 0, tests: 0, ff: 0, fc: 0, tin: 0, tout: 0, sllm: 0, scov: 0, smut: 0, repairs: 0, pruned: 0 };
+    E.forEach(e => {
+      const x = e[Math.min(k, e.length - 1)], live = k < e.length, m = x.m, c = live ? x.cost : {};
+      r.sc.push(m.score ?? 0); r.ln.push(m.line_cov ?? 0); r.br.push(m.branch_cov ?? 0);
+      r.killed += m.killed; r.survived += m.survived; r.timeout += m.timeout; r.total += m.total; r.tests += m.tests;
+      r.ff += c.first_failed || 0; r.fc += c.first_collected || 0; r.tin += c.in_tokens || 0; r.tout += c.out_tokens || 0;
+      r.sllm += c.sec_llm || 0; r.scov += c.sec_cov || 0; r.smut += c.sec_mut || 0; r.repairs += c.repairs || 0; r.pruned += c.pruned || 0;
+      if (live && x.rejected) r.rejected = true;
+    });
+    r.score = mean(r.sc); r.line = mean(r.ln); r.branch = mean(r.br);
+    return r;
+  });
+  const surv = (pick) => { const c = {}, f = {}; E.forEach((e, i) => { (pick(e).m.survivors || []).forEach(s => { c[s.operator] = (c[s.operator] || 0) + 1; const k = `${mods[i].module}.${s.function}`; f[k] = (f[k] || 0) + 1; }); }); return { ops: c, fns: f }; };
+  return { rows, first: surv(e => e[0]), last: surv(e => e[e.length - 1]) };
+}
+const pts = x => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1).replace('.', ',')} pts`;
+function takeaways(g, nMod) {
+  const R = g.rows, a = R[0], z = R[R.length - 1], out = [];
+  out.push(`Le mutation score passe de ${pct(a.score)} à ${pct(z.score)} (${pts(z.score - a.score)}).`);
+  if (R.length > 2) {
+    const gains = R.slice(1).map((r, i) => r.score - R[i].score), best = gains.indexOf(Math.max(...gains)) + 1;
+    out.push(gains[best - 1] > 0.0005 ? `Le plus gros gain vient du renforcement ${best} (${pts(gains[best - 1])}). ${gains[gains.length - 1] < gains[best - 1] / 2 ? 'Les tours suivants apportent de moins en moins : c\'est normal (rendements décroissants).' : ''}` : 'Aucun renforcement n\'a amélioré le score : voir les survivants plus bas.');
+  }
+  if (z.line - z.score >= 0.05) out.push(`Couverture des lignes ${pct(z.line, 0)} contre mutation score ${pct(z.score, 0)} : ${pts(z.line - z.score).replace('+', '')} d'écart. La couverture voit les lignes exécutées, pas celles réellement vérifiées.`);
+  const top = Object.entries(g.last.ops).sort((x, y) => y[1] - x[1])[0];
+  out.push(z.survived ? `Il reste ${num(z.survived)} mutant(s) survivant(s)${top ? `, surtout de type ${top[0]} (${OP_HELP[top[0]] || top[0]})` : ''}.` : 'Plus aucun mutant ne survit : tous les changements sont détectés.');
+  const rj = R.filter(r => r.rejected).length;
+  if (rj) out.push(`${rj} renforcement(s) rejeté(s) : l'IA a fait baisser le score ou renvoyé une suite invalide, l'outil a gardé la meilleure version.`);
+  return out;
+}
+async function loadInsights(name) {
+  const k = 'ins:' + name; if (S.cache[k]) return S.cache[k];
+  S.cache[k] = await api(`/api/runs/${encodeURIComponent(name)}/insights`); return S.cache[k];
+}
+const secTitle = (t, sub) => h('div', { class: 'sec-title' }, h('h2', {}, t), sub && h('p', {}, sub));
+const chartCard = (title, sub, body, foot) => h('div', { class: 'card' }, h('div', { class: 'card-title' }, title), h('div', { class: 'card-sub' }, sub), body, foot && h('div', { class: 'chart-foot' }, foot));
+function insightsSection(ins) {
+  const all = ins.modules.filter(m => m.iterations.length);
+  if (!all.length) return null;
+  if (S.res.scope !== 'all' && !all.some(m => m.module === S.res.scope)) S.res.scope = 'all';
+  const mods = S.res.scope === 'all' ? all : all.filter(m => m.module === S.res.scope);
+  const g = aggregateInsights(mods), R = g.rows, xs = R.map(r => r.label), z = R[R.length - 1], a = R[0];
+  const scopeTxt = mods.length > 1 ? 'moyenne des modules' : mods[0].module;
+  const sec = h('div', { class: 'insights' });
+  sec.append(secTitle('Comment les scores évoluent', 'Tous les graphiques ci-dessous se lisent de gauche à droite : « Initial » est la suite écrite par l\'IA du premier coup, puis chaque renforcement lui renvoie les mutants survivants.'));
+  if (all.length > 1) sec.append(h('div', { class: 'chips', style: { marginBottom: '16px' } },
+    [['all', 'Tous les modules'], ...all.map(m => [m.module, m.module])].map(([id, l]) => h('button', { type: 'button', class: `chip ${S.res.scope === id ? 'on' : ''}`, onclick: () => { S.res.scope = id; render(); } }, l))));
+  sec.append(h('div', { class: 'callout ok', style: { marginBottom: '16px' } }, ico('check'), h('div', {}, h('b', {}, 'À retenir'), h('ul', { class: 'takeaway' }, takeaways(g, mods.length).map(t => h('li', {}, t))))));
+  const gains = R.slice(1).map((r, i) => r.score - R[i].score);
+  sec.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
+    chartCard('Les trois scores, tour après tour', `Mutation score, couverture des lignes et des branches (${scopeTxt}). Plus la courbe monte, mieux le code est protégé.`,
+      lineChart({ xs, series: [{ name: 'Mutation score', color: 'var(--series-b)', vals: R.map(r => r.score) }, { name: 'Lignes', color: 'var(--series-c)', vals: R.map(r => r.line) }, { name: 'Branches', color: 'var(--series-d)', vals: R.map(r => r.branch) }] }),
+      R.some(r => r.rejected) ? 'Un tour rejeté garde la courbe à plat : la meilleure suite précédente est conservée.' : null),
+    chartCard('Ce que chaque renforcement a rapporté', 'Points de mutation score gagnés à chaque tour. Des barres de plus en plus petites : l\'IA a déjà trouvé le plus facile.',
+      R.length > 1 ? barChart({ cats: R.slice(1).map(r => r.label), series: [{ name: 'Gain (points de %)', color: 'var(--series-b)', vals: gains.map(v => Math.max(0, v)) }], max: [0.04, 0.08, 0.12, 0.2, 0.4, 0.6, 0.8, 1].find(m => m >= Math.max(...gains, 0)) || 1 })
+        : h('p', { class: 'muted' }, 'Aucun renforcement dans ce run.'))));
+  sec.append(secTitle('Ce qui arrive aux mutants'));
+  sec.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
+    chartCard('Mutants tués, expirés, survivants', 'Chaque mutant est un bug fabriqué. Vert : un test l\'a détecté. Rouge : personne ne l\'a vu, c\'est le trou à combler.',
+      stackChart({ cats: xs, series: [{ name: 'Tués', color: 'var(--series-c)', vals: R.map(r => r.killed) }, { name: 'Expirés (boucle infinie)', color: 'var(--series-d)', vals: R.map(r => r.timeout) }, { name: 'Survivants', color: 'var(--bad)', vals: R.map(r => r.survived) }] })),
+    chartCard('Avant → après, toutes les mesures', `Même run (${scopeTxt}) : la suite initiale de l'IA contre la suite finale.`,
+      barChart({ cats: ['Mutation score', 'Lignes', 'Branches'], series: [{ name: 'Avant', color: 'var(--series-a)', vals: [a.score, a.line, a.branch] }, { name: 'Après', color: 'var(--series-b)', vals: [z.score, z.line, z.branch] }] }))));
+  const ops = [...new Set([...Object.keys(g.first.ops), ...Object.keys(g.last.ops)])].sort((x, y) => (g.last.ops[y] || 0) - (g.last.ops[x] || 0));
+  const fns = Object.entries(g.last.fns).sort((x, y) => y[1] - x[1]).slice(0, 8);
+  sec.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
+    chartCard('Quels types de modifications survivent ?', 'Chaque barre est un type de bug fabriqué. Si « Constante » domine : les tests ne vérifient pas les valeurs exactes.',
+      ops.length ? hBarChart({ cats: ops.map(o => OP_LABEL[o] || o), series: [{ name: 'Au départ', color: 'var(--series-a)', vals: ops.map(o => g.first.ops[o] || 0) }, { name: 'À la fin', color: 'var(--bad)', vals: ops.map(o => g.last.ops[o] || 0) }] }) : h('p', { class: 'muted' }, 'Aucun survivant.')),
+    chartCard('Où sont les survivants restants ?', 'Les fonctions les moins bien testées à la fin du run : c\'est là qu\'il faut regarder en premier.',
+      fns.length ? hBarChart({ cats: fns.map(f => mods.length > 1 ? f[0].replace('.', ' › ') : f[0].slice(f[0].indexOf('.') + 1)), series: [{ name: 'Survivants', color: 'var(--bad)', vals: fns.map(f => f[1]) }], labelW: 250 }) : h('p', { class: 'muted' }, 'Aucun survivant : toutes les fonctions sont bien protégées.'))));
+  sec.append(secTitle('Les tests écrits par l\'IA'));
+  const tot = R.reduce((x, r) => ({ rep: x.rep + r.repairs, pr: x.pr + r.pruned, ff: x.ff + r.ff }), { rep: 0, pr: 0, ff: 0 });
+  sec.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
+    chartCard('Combien de tests, et combien étaient faux ?', 'Nombre de tests collectés à chaque tour. Un test « faux » échoue sur le code d\'origine (l\'IA s\'est trompée) : il est réparé ou supprimé.',
+      stackChart({ cats: xs, series: [{ name: 'Corrects du premier coup', color: 'var(--series-c)', vals: R.map(r => Math.max(0, r.fc - r.ff)) }, { name: 'Faux au premier essai', color: 'var(--series-d)', vals: R.map(r => r.ff) }] }),
+      `Au total : ${num(tot.ff)} test(s) faux au premier essai · ${num(tot.rep)} réparation(s) demandée(s) à l'IA · ${num(tot.pr)} test(s) supprimé(s).`),
+    chartCard('Taux de tests faux, tour après tour', 'Part des tests qui échouent au premier essai. Plus elle est basse, plus le modèle est fiable.',
+      lineChart({ xs, series: [{ name: 'Faux au premier essai', color: 'var(--series-d)', vals: R.map(r => r.fc ? r.ff / r.fc : null) }], max: Math.max(0.2, Math.min(1, Math.ceil(Math.max(...R.map(r => r.fc ? r.ff / r.fc : 0)) * 10 + 0.001) / 10)) }))));
+  sec.append(secTitle('Ce que ça coûte', 'Tokens = les mots lus et écrits par le modèle ; c\'est ce qui est facturé (ou ce qui compte dans les limites gratuites).'));
+  const te = mods.reduce((x, m) => ({ w: x.w + (m.time.manual_writing || 0), f: x.f + (m.time.manual_fixing || 0), mach: x.mach + (m.time.machine_eval || 0) }), { w: 0, f: 0, mach: 0 });
+  sec.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
+    chartCard('Tokens utilisés par tour', 'En milliers. « Lus » = ce qu\'on envoie au modèle (code + survivants), « écrits » = les tests qu\'il renvoie.',
+      stackChart({ cats: xs, fmt: v => num(v, v < 10 ? 1 : 0), series: [{ name: 'Lus (entrée)', color: 'var(--series-a)', vals: R.map(r => r.tin / 1000) }, { name: 'Écrits (sortie)', color: 'var(--series-b)', vals: R.map(r => r.tout / 1000) }] })),
+    chartCard('Où passe le temps de la machine ?', 'En secondes. Le mutation testing relance les tests sur chaque mutant : c\'est presque toujours la partie la plus longue.',
+      stackChart({ cats: xs, fmt: v => num(v, v < 10 ? 1 : 0), series: [{ name: 'Modèle IA', color: 'var(--series-b)', vals: R.map(r => r.sllm) }, { name: 'Couverture', color: 'var(--series-c)', vals: R.map(r => r.scov) }, { name: 'Mutation testing', color: 'var(--series-d)', vals: R.map(r => r.smut) }] }))));
+  const lex = [['Mutant', 'une copie du code avec un petit bug volontaire.'], ['Tué', 'au moins un test échoue sur ce bug : bien.'], ['Survivant', 'tous les tests passent malgré le bug : un trou dans les tests.'],
+    ['Expiré', 'le bug a créé une boucle infinie ; il compte comme détecté.'], ['Mutation score', 'tués ÷ (tués + survivants) : la vraie qualité des tests.'], ['Couverture', 'lignes exécutées par les tests ; ne dit pas si elles sont vérifiées.']];
+  sec.append(h('div', { class: 'grid g2', style: { marginBottom: '16px' } },
+    te.w > 0 ? chartCard('Temps humain économisé (estimation)', 'Tout écrire à la main, contre relire et corriger les tests de l\'IA. Hypothèses : 4 min par test et 2 min par correction (réglables dans les paramètres avancés) : une estimation, pas une mesure.',
+      hBarChart({ cats: ['Tout écrire à la main', 'Relire et corriger l\'IA'], series: [{ name: 'Minutes', color: 'var(--series-b)', vals: [te.w, te.f] }], fmt: v => `${num(v, 1)} min`, labelW: 190 }),
+      `Gain estimé : ${num(te.w - te.f, 1)} min · la machine a travaillé ${num(te.mach, 1)} min en parallèle.`) : h('div'),
+    h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Pour lire ces graphiques'), h('div', { class: 'card-sub' }, 'Les six mots à retenir.'),
+      h('dl', { class: 'lex' }, lex.map(([t, d]) => [h('dt', {}, t), h('dd', {}, d)])))));
+  return sec;
+}
+
 /* ------------------------------------------------------------------ barre latérale */
 const NAV = [
   { id: 'home', label: 'Vue d\'ensemble', icon: 'home', group: 'Parcours' },
@@ -286,7 +429,7 @@ function heroArt() {
 }
 function viewHome() {
   const steps = [
-    ['model', 'Choisir le modèle d\'IA', 'Ollama en local, Groq, Mistral, OpenAI ou Anthropic. Teste la connexion en un clic.'],
+    ['model', 'Choisir le modèle d\'IA', 'NVIDIA (Nemotron), Ollama en local, Groq, Mistral, OpenAI ou Anthropic. Teste la connexion en un clic.'],
     ['code', 'Choisir le code à tester', 'Les exemples fournis, un fichier .py importé ou du code collé.'],
     ['run', 'Lancer le run', 'L\'IA écrit les tests, on les répare, on les mesure, puis on les renforce.'],
     ['results', 'Lire les résultats', 'Couverture, mutation score, mutants survivants, tests finaux, rapport.'],
@@ -306,23 +449,19 @@ function viewHome() {
           last ? h('div', {}, h('div', { class: 'row', style: { margin: '8px 0 14px' } }, h('b', { class: 'mono' }, last.name), pill(last.llm || '—', isMock(last.llm) ? 'warn' : 'accent')),
             h('p', { class: 'muted small', style: { marginBottom: '14px' } }, `${last.modules.length} module(s) : ${last.modules.join(', ')}`),
             btn('Voir les résultats', () => { S.res.name = last.name; go('results'); }, 'primary', 'chart'))
-            : h('p', { class: 'muted' }, 'Aucun run pour l\'instant. Lance-en un pour voir apparaître les résultats ici.')),
-        h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Lexique'), h('div', { class: 'card-sub' }, 'Les quatre mots à connaître pour la soutenance.'),
-          gloss('Mutant', 'Copie du code modifiée à un seul endroit (par exemple > devient >=). Si les tests échouent, le mutant est tué.'),
-          gloss('Mutation score', 'Part des mutants tués par les tests. Plus il est haut, plus les tests vérifient vraiment le code.'),
-          gloss('Mutant survivant', 'Mutant que tous les tests laissent passer : il montre une vérification manquante, renvoyée à l\'IA.'),
-          gloss('Couverture', 'Part des lignes et branches exécutées par les tests. Elle ne prouve pas qu\'elles sont vérifiées.')))));
+            : h('p', { class: 'muted' }, 'Aucun run pour l\'instant. Lance-en un pour voir apparaître les résultats ici.'))
+      )));
 }
 const gloss = (t, d) => h('details', { class: 'gl' }, h('summary', {}, t), h('p', {}, d));
 
 /* ------------------------------------------------------------------ vue : modèle IA */
-const GLYPH = { ollama: '#1F2937', groq: '#F55036', openai: '#10A37F', anthropic: '#D97757', mistral: '#FA520F', mock: '#64748B' };
+const GLYPH = { nvidia: '#76B900', ollama: '#1F2937', groq: '#F55036', openai: '#10A37F', anthropic: '#D97757', mistral: '#FA520F', mock: '#64748B' };
 function selectProvider(id) {
   const p = S.data.providers.find(x => x.id === id);
   S.llm.provider = id; S.ping = null;
   S.llm.model = S.data.env.models[id] || p.default_model;
   S.llm.api_key = ''; S.llm.base_url = S.data.env.openai_base_url; S.llm.host = S.data.env.ollama_host;
-  if (id === 'groq' && S.settings.workers > 1) S.settings.workers = 1;
+  if ((id === 'groq' || id === 'nvidia') && S.settings.workers > 1) S.settings.workers = 1;
   persist(); render();
   if (id === 'ollama') detectOllama(true);
 }
@@ -378,6 +517,7 @@ function viewModel() {
   const side = h('div', {}, h('div', { class: 'card-title', style: { marginBottom: '10px' } }, 'En bref'), h('div', { class: 'facts' }, p.facts.map(([k, v]) => h('div', {}, h('span', {}, k), h('span', {}, v)))),
     p.id === 'mock' && h('div', { style: { marginTop: '14px' } }, mockWarning()),
     p.id === 'groq' && h('div', { style: { marginTop: '14px' } }, callout('', 'Limite gratuite : environ 8 000 tokens par minute sur gpt-oss-20b (entrée + réponse). Le programme réduit tout seul la taille de la réponse et patiente si besoin. Pour de gros modules, préfère Mistral ou Ollama.')),
+    p.id === 'nvidia' && h('div', { style: { marginTop: '14px' } }, callout('', 'Nemotron 3 Ultra est un très gros modèle de raisonnement (550 milliards de paramètres) : il réfléchit avant de répondre, donc c\'est plus lent. L\'offre gratuite est limitée en débit, pas en tokens. Garde 1 worker.')),
     p.id === 'mistral' && h('div', { style: { marginTop: '14px' } }, callout('warn', 'Offre gratuite : Mistral peut utiliser tes requêtes pour entraîner ses modèles. N\'envoie pas de code confidentiel.')));
 
   return h('div', { class: 'view' },
@@ -491,7 +631,7 @@ function viewCode() {
 
 /* ------------------------------------------------------------------ suivi d'un job */
 function diagnose(log) {
-  if (/GROQ_API_KEY manquante|MISTRAL_API_KEY manquante|ANTHROPIC_API_KEY manquante|OPENAI_API_KEY manquante|Variable d'environnement .* manquante/i.test(log)) return 'Clé d\'API manquante : renseigne-la dans l\'étape « Modèle IA ».';
+  if (/NVIDIA_API_KEY manquante|GROQ_API_KEY manquante|MISTRAL_API_KEY manquante|ANTHROPIC_API_KEY manquante|OPENAI_API_KEY manquante|Variable d'environnement .* manquante/i.test(log)) return 'Clé d\'API manquante : renseigne-la dans l\'étape « Modèle IA ».';
   if (/No module named 'openai'/.test(log)) return 'Le SDK OpenAI manque : exécute  pip install openai  puis relance.';
   if (/No module named 'anthropic'/.test(log)) return 'Le SDK Anthropic manque : exécute  pip install anthropic  puis relance.';
   if (/Error code: 401|invalid api key|invalid_api_key/i.test(log)) return 'Clé refusée (401). Vérifie-la dans l\'étape « Modèle IA ».';
@@ -558,7 +698,8 @@ function defaultRunName() { const d = new Date(), t = `${String(d.getHours()).pa
 function llmPayload() { return { provider: S.llm.provider, model: S.llm.model, api_key: S.llm.api_key, base_url: S.llm.base_url, host: S.llm.host }; }
 function viewRun() {
   const p = spec(), mods = selectedModules(), s = S.settings, running = jobRunning();
-  if (!S.runName) S.runName = defaultRunName();
+  // le nom automatique suit le modèle choisi tant que tu ne l'as pas modifié à la main
+  if (!S.runName || S.runName === S.autoRunName) S.runName = S.autoRunName = defaultRunName();
   const checks = [
     [modelReady(), `Modèle : ${p.label}${S.llm.model ? ' · ' + S.llm.model : ''}`, 'model', 'Choisir'],
     [codeReady(), mods.length ? `Code : ${mods.map(m => m.name).join(', ')}` : 'Aucun module sélectionné', 'code', 'Choisir'],
@@ -630,6 +771,8 @@ async function viewResults() {
       barChart({ cats: m.map(x => x.module), series: [{ name: 'Avant', color: 'var(--series-a)', vals: m.map(x => x.mutation_score_before) }, { name: 'Après', color: 'var(--series-b)', vals: m.map(x => x.mutation_score_after) }] })),
     h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Progression par itération'), h('div', { class: 'card-sub' }, 'Chaque tour renvoie les survivants à l\'IA.'),
       lineChart({ xs, series: m.map((x, i) => ({ name: x.module, color: PALETTE[i % PALETTE.length], vals: xs.map((_, k) => x.iterations[k]?.score ?? null) })) }))));
+  try { const sec = insightsSection(await loadInsights(S.res.name)); if (sec) root.append(sec); } catch (e) { /* ancien serveur : on garde les graphiques de base */ }
+  root.append(secTitle('Détail par module'));
   root.append(h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Détail par module'), h('div', { class: 'card-sub' }, 'Clique sur une ligne pour voir les tests finaux et les mutants survivants.'),
     h('div', { class: 'table-wrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['Module', 'Tests', 'Lignes', 'Branches', 'Mutation score', 'Survivants', 'Faux 1er essai'].map((c, i) => h('th', { class: i ? 'num' : '' }, c)))),
       h('tbody', {}, m.map(x => h('tr', { class: 'click', onclick: () => showModule(S.res.name, x.module) },

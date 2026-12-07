@@ -44,7 +44,7 @@ class Target:
 @dataclass
 class Settings:
     # --- LLM ---
-    llm: str = "mock"                      # mock | anthropic | openai | ollama | groq | mistral
+    llm: str = "mock"                      # mock | anthropic | openai | ollama | groq | mistral | nvidia
     model: str | None = None               # défaut selon le fournisseur ou $AITESTGEN_MODEL
     temperature: float | None = 0.2
     max_output_tokens: int = 8000

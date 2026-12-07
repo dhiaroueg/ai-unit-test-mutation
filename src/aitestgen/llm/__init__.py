@@ -5,7 +5,7 @@ import os
 from aitestgen.config import Settings
 from aitestgen.llm.base import LLMClient, LLMRequest, LLMResponse, LLMStats, TrackedLLM
 
-PROVIDERS = ("mock", "anthropic", "openai", "ollama", "groq", "mistral")
+PROVIDERS = ("mock", "anthropic", "openai", "ollama", "groq", "mistral", "nvidia")
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
 
@@ -15,6 +15,8 @@ OPENAI_COMPATIBLE = {
                  model_env="GROQ_MODEL", default_model=GROQ_DEFAULT_MODEL),
     "mistral": dict(base_url="https://api.mistral.ai/v1", base_env="MISTRAL_BASE_URL", key_env="MISTRAL_API_KEY",
                     model_env="MISTRAL_MODEL", default_model="mistral-small-latest"),
+    "nvidia": dict(base_url="https://integrate.api.nvidia.com/v1", base_env="NVIDIA_BASE_URL", key_env="NVIDIA_API_KEY",
+                   model_env="NVIDIA_MODEL", default_model="nvidia/nemotron-3-ultra-550b-a55b"),
 }
 
 

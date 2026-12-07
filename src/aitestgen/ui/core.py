@@ -31,6 +31,16 @@ EXAMPLES_DIR = PROJECT_ROOT / "examples" / "targets"
 # --------------------------------------------------------------------------- catalogue des fournisseurs
 PROVIDERS: list[dict] = [
     {
+        "id": "nvidia", "label": "NVIDIA", "tagline": "Nemotron 3 Ultra, API gratuite", "cli": "nvidia",
+        "badges": ["Cloud", "Offre gratuite"], "needs_key": True, "key_env": "NVIDIA_API_KEY",
+        "default_model": "nvidia/nemotron-3-ultra-550b-a55b",
+        "models": ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3-super-120b-a12b",
+                   "nvidia/nemotron-3-nano-30b-a3b"],
+        "facts": [["Coût", "Gratuit (limites de débit)"], ["Internet", "Oui"],
+                  ["Confidentialité", "Code envoyé à NVIDIA"], ["Vitesse", "Moyenne (modèle de raisonnement)"]],
+        "hint": "Clé gratuite : build.nvidia.com → choisis le modèle → « Get API Key » (elle commence par nvapi-).",
+    },
+    {
         "id": "ollama", "label": "Ollama", "tagline": "Modèle local sur ton PC", "cli": "ollama",
         "badges": ["Local", "Gratuit"], "needs_key": False, "key_env": None,
         "default_model": "qwen2.5-coder:7b",
@@ -113,7 +123,7 @@ def env_status() -> dict:
     return {
         "keys": keys,
         "llm_provider": (os.environ.get("LLM_PROVIDER") or "").lower(),
-        "models": {"groq": os.environ.get("GROQ_MODEL"), "mistral": os.environ.get("MISTRAL_MODEL"),
+        "models": {"nvidia": os.environ.get("NVIDIA_MODEL"), "groq": os.environ.get("GROQ_MODEL"), "mistral": os.environ.get("MISTRAL_MODEL"),
                    "ollama": os.environ.get("OLLAMA_MODEL"),
                    "any": os.environ.get("AITESTGEN_MODEL")},
         "ollama_host": os.environ.get("OLLAMA_HOST") or os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434",
@@ -246,7 +256,7 @@ def llm_ping(p: dict) -> dict:
                                               user="Écris le mot « prêt » et rien d'autre."))
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": _friendly_error(provider, exc)}
-    return {"ok": True, "text": (resp.text or "").strip()[:200], "latency_s": round(time.time() - t0, 2),
+    return {"ok": True, "text": (resp.text or "").strip()[:200] or "Connexion OK (réponse vide : le modèle réfléchit avant de répondre).", "latency_s": round(time.time() - t0, 2),
             "model": resp.model or p.get("model", ""), "tokens": [resp.input_tokens, resp.output_tokens]}
 
 
@@ -290,7 +300,7 @@ def update_env_file(path: Path, updates: dict[str, str]) -> None:
 def save_env_choice(p: dict) -> list[str]:
     spec = PROVIDER_BY_ID[p["provider"]]
     updates = {"LLM_PROVIDER": p["provider"]}
-    if p["provider"] in ("groq", "mistral"):
+    if p["provider"] in ("groq", "mistral", "nvidia"):
         if p.get("model"):
             updates[p["provider"].upper() + "_MODEL"] = p["model"]
     elif p["provider"] == "ollama":
@@ -562,6 +572,37 @@ def read_run(name: str) -> dict:
         modules.append({**r, "iterations": its})
     return {"name": name, "config": config, "modules": modules,
             "has_report": (d / "REPORT.md").is_file(), "has_chart": (d / "chart.png").is_file()}
+
+
+def read_insights(name: str) -> dict:
+    """Données détaillées pour les graphiques de la page Résultats (une entrée par module et par itération)."""
+    d = run_dir(name)
+    out = []
+    for sj in sorted(d.glob("*/summary.json")):
+        data = json.loads(sj.read_text(encoding="utf-8"))
+        its = []
+        for it in data.get("iterations", []):
+            mut = it.get("mutation") or {}
+            llm = it.get("llm") or {}
+            sec = it.get("seconds") or {}
+            surv = it.get("survivors") or []
+            its.append({
+                "iteration": it.get("iteration"), "accepted": bool(it.get("accepted", True)), "note": it.get("note", ""),
+                "tests": it.get("n_collected") or 0, "first_failed": it.get("first_run_failed") or 0,
+                "first_collected": it.get("first_run_collected") or 0, "repairs": it.get("repair_attempts") or 0,
+                "pruned": len(it.get("pruned_tests") or []), "syntax_errors": it.get("syntax_errors") or 0,
+                "line_cov": it.get("line_cov"), "branch_cov": it.get("branch_cov"), "score": mut.get("score"),
+                "total": mut.get("total") or 0, "killed": mut.get("killed") or 0, "survived": mut.get("survived") or 0,
+                "timeout": mut.get("timeout") or 0, "error": mut.get("error") or 0,
+                "in_tokens": llm.get("input_tokens") or 0, "out_tokens": llm.get("output_tokens") or 0,
+                "calls": llm.get("calls") or 0,
+                "sec_llm": round(sum(v for k, v in sec.items() if k.startswith("llm")), 2),
+                "sec_cov": sec.get("coverage") or 0, "sec_mut": sec.get("mutation") or 0,
+                "survivors": [{"operator": x.get("operator"), "function": x.get("function") or "(module)"} for x in surv],
+            })
+        te = (data.get("totals") or {}).get("time_estimate_min") or {}
+        out.append({"module": data.get("module") or sj.parent.name, "iterations": its, "time": te})
+    return {"name": name, "modules": out}
 
 
 def read_module(name: str, module: str) -> dict:

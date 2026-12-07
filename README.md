@@ -74,6 +74,7 @@ Les onglets **Comparer** (plusieurs modèles) et **Localisation de défauts** co
 
 | Modèle | Coût | Installation | Remarque |
 |---|---|---|---|
+| **NVIDIA** (Nemotron 3 Ultra) | Gratuit (limites de débit) | Clé sur [build.nvidia.com](https://build.nvidia.com), `NVIDIA_API_KEY=nvapi-...` dans `.env` | Très gros modèle de raisonnement : plus lent, mais puissant. |
 | **Ollama** (local) | Gratuit | [ollama.com](https://ollama.com) puis `ollama pull qwen2.5-coder:7b` | Recommandé : aucune clé, aucune limite, le code reste sur ton PC. Plus lent. |
 | **Groq** | Offre gratuite limitée | Clé sur [console.groq.com](https://console.groq.com) | Rapide, mais limité à environ 8 000 tokens par minute sur `openai/gpt-oss-20b` : prévois des pauses. |
 | **Mistral** | Payant à l'usage | Clé sur [console.mistral.ai](https://console.mistral.ai) | L'API demande d'activer le pay-as-you-go. |
@@ -160,7 +161,7 @@ src/aitestgen/
   prompts.py           prompts envoyés à l'IA
   runner.py            exécution isolée de pytest + couverture
   mutation/            moteur de mutation (7 opérateurs) et backend mutmut
-  llm/                 clients Ollama, Groq, Mistral, OpenAI, Anthropic, mock
+  llm/                 clients NVIDIA, Ollama, Groq, Mistral, OpenAI, Anthropic, mock
   fault_localization/  SBFL (Tarantula, Ochiai), localisation IA, Top-N / EXAM
   ui/                  interface web locale (serveur Python + HTML/CSS/JS)
 examples/targets/      4 modules d'exemple à tester

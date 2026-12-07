@@ -105,7 +105,7 @@ def test_server_security_and_pages(web):
     assert call(base, "/", headers={"Host": "evil.example"})[0] == 403  # anti DNS-rebinding
     status, body = call(base, "/api/state", token=app.token)
     state = json.loads(body)
-    assert status == 200 and {p["id"] for p in state["providers"]} == {"ollama", "groq", "mistral", "openai", "anthropic", "mock"}
+    assert status == 200 and {p["id"] for p in state["providers"]} == {"nvidia", "ollama", "groq", "mistral", "openai", "anthropic", "mock"}
     assert any(r["name"] == "sample_mock_run" for r in state["runs"])
 
 
@@ -116,6 +116,12 @@ def test_results_endpoints_and_path_safety(web):
     assert len(run["modules"]) == 4 and run["modules"][0]["iterations"]
     mod = json.loads(call(base, "/api/runs/sample_mock_run/module/string_utils", t)[1])
     assert "def test_" in mod["tests"] and mod["survivors"]
+    ins = json.loads(call(base, "/api/runs/sample_mock_run/insights", t)[1])
+    assert len(ins["modules"]) == 4
+    first = ins["modules"][0]["iterations"][0]
+    assert {"score", "killed", "survived", "tests", "in_tokens", "sec_mut", "survivors"} <= set(first)
+    assert all("operator" in x and "function" in x for x in first["survivors"])
+    assert call(base, "/api/runs/inconnu/insights", t)[0] == 404
     fl = json.loads(call(base, "/api/runs/sample_mock_fl/fl", t)[1])
     assert "ochiai" in fl["aggregate"]
     assert call(base, "/api/runs/sample_mock_run/zip", t)[1][:2] == b"PK"
